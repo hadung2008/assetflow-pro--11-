@@ -1,0 +1,7 @@
+{
+  "name": "AssetFlow Pro",
+  "description": "Hệ thống quản lý tài sản doanh nghiệp toàn diện tích hợp AI.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
