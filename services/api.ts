@@ -9,7 +9,7 @@ interface ApiResponse<T = any> {
     user?: any;
 }
 
-const BASE_URL = '/api';
+const BASE_URL = 'http://localhost:5001/api';
 const TIMEOUT_MS = 5000; // Reduced timeout for faster fallback perception
 
 const request = async <T>(url: string, method: string = 'GET', body?: any): Promise<ApiResponse<T>> => {

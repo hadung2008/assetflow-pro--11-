@@ -4,7 +4,7 @@ import cors from 'cors';
 import { pool } from './db.js';
 
 // Configuration
-const PORT = 5000;
+const PORT = 5001;
 
 // Initialize App
 const app = express();
@@ -23,7 +23,7 @@ app.post('/api/auth/login', async (req, res) => {
   const { username, password } = req.body;
   try {
     const { rows } = await pool.query(
-      'SELECT * FROM "users" WHERE username = $1 AND password = $2', 
+      'SELECT * FROM asset.users WHERE username = $1 AND password = $2', 
       [username, password]
     );
 
@@ -45,18 +45,18 @@ app.get('/api/initial-data', async (req, res) => {
       assets, types, categories, branches, depts, suppliers, 
       requests, inventory, workflows, maintenance, users, roles
     ] = await Promise.all([
-      pool.query('SELECT * FROM "assets" ORDER BY created_at DESC'),
-      pool.query('SELECT * FROM "asset_types"'),
-      pool.query('SELECT * FROM "asset_categories"'),
-      pool.query('SELECT * FROM "branches"'),
-      pool.query('SELECT * FROM "departments"'),
-      pool.query('SELECT * FROM "suppliers"'),
-      pool.query('SELECT * FROM "requests" ORDER BY created_at DESC'),
-      pool.query('SELECT * FROM "inventory_sessions" ORDER BY created_at DESC'),
-      pool.query('SELECT * FROM "approval_workflows"'),
-      pool.query('SELECT * FROM "maintenance_records" ORDER BY created_at DESC'),
-      pool.query('SELECT id, username, name, role, avatar FROM "users"'),
-      pool.query('SELECT * FROM "roles"')
+      pool.query('SELECT * FROM asset.assets ORDER BY created_at DESC'),
+      pool.query('SELECT * FROM asset.asset_types'),
+      pool.query('SELECT * FROM asset.asset_categories'),
+      pool.query('SELECT * FROM asset.branches'),
+      pool.query('SELECT * FROM asset.departments'),
+      pool.query('SELECT * FROM asset.suppliers'),
+      pool.query('SELECT * FROM asset.requests ORDER BY created_at DESC'),
+      pool.query('SELECT * FROM asset.inventory_sessions ORDER BY created_at DESC'),
+      pool.query('SELECT * FROM asset.approval_workflows'),
+      pool.query('SELECT * FROM asset.maintenance_records ORDER BY created_at DESC'),
+      pool.query('SELECT id, username, name, role, avatar FROM asset.users'),
+      pool.query('SELECT * FROM asset.roles')
     ]);
 
     const responseData = {
@@ -88,7 +88,7 @@ const createCrudRouter = (tableName) => {
     // GET ALL
     router.get('/', async (req, res) => {
         try {
-            const { rows } = await pool.query(`SELECT * FROM "${tableName}" ORDER BY created_at DESC`);
+            const { rows } = await pool.query(`SELECT * FROM ${tableName} ORDER BY created_at DESC`);
             res.json({ success: true, data: rows });
         } catch (err) {
             console.error(err);
@@ -99,7 +99,7 @@ const createCrudRouter = (tableName) => {
     // GET ONE
     router.get('/:id', async (req, res) => {
         try {
-            const { rows } = await pool.query(`SELECT * FROM "${tableName}" WHERE id = $1`, [req.params.id]);
+            const { rows } = await pool.query(`SELECT * FROM ${tableName} WHERE id = $1`, [req.params.id]);
             if (rows.length === 0) return res.status(404).json({ success: false, message: 'Not found' });
             res.json({ success: true, data: rows[0] });
         } catch (err) {
@@ -119,7 +119,7 @@ const createCrudRouter = (tableName) => {
         const columnString = keys.map(k => `"${k}"`).join(', ');
         const valuePlaceholders = keys.map((_, i) => `$${i + 1}`).join(', ');
 
-        const query = `INSERT INTO "${tableName}" (${columnString}) VALUES (${valuePlaceholders}) RETURNING *`;
+        const query = `INSERT INTO ${tableName} (${columnString}) VALUES (${valuePlaceholders}) RETURNING *`;
 
         try {
             const { rows } = await pool.query(query, values);
@@ -140,7 +140,7 @@ const createCrudRouter = (tableName) => {
         const setString = keys.map((k, i) => `"${k}" = $${i + 2}`).join(', ');
         const values = Object.values(data).map(v => (typeof v === 'object' && v !== null) ? JSON.stringify(v) : v);
         
-        const query = `UPDATE "${tableName}" SET ${setString} WHERE id = $1 RETURNING *`;
+        const query = `UPDATE ${tableName} SET ${setString} WHERE id = $1 RETURNING *`;
 
         try {
             const { rows } = await pool.query(query, [req.params.id, ...values]);
@@ -154,7 +154,7 @@ const createCrudRouter = (tableName) => {
     // DELETE
     router.delete('/:id', async (req, res) => {
         try {
-            await pool.query(`DELETE FROM "${tableName}" WHERE id = $1`, [req.params.id]);
+            await pool.query(`DELETE FROM ${tableName} WHERE id = $1`, [req.params.id]);
             res.json({ success: true });
         } catch (err) {
             res.status(400).json({ success: false, message: err.message });
@@ -165,18 +165,18 @@ const createCrudRouter = (tableName) => {
 };
 
 // Register Routes
-app.use('/api/assets', createCrudRouter('assets'));
-app.use('/api/requests', createCrudRouter('requests'));
-app.use('/api/maintenance', createCrudRouter('maintenance_records'));
-app.use('/api/inventory', createCrudRouter('inventory_sessions'));
-app.use('/api/users', createCrudRouter('users'));
-app.use('/api/roles', createCrudRouter('roles'));
-app.use('/api/branches', createCrudRouter('branches'));
-app.use('/api/departments', createCrudRouter('departments'));
-app.use('/api/suppliers', createCrudRouter('suppliers'));
-app.use('/api/asset-types', createCrudRouter('asset_types'));
-app.use('/api/asset-categories', createCrudRouter('asset_categories'));
-app.use('/api/workflows', createCrudRouter('approval_workflows'));
+app.use('/api/assets', createCrudRouter('asset.assets'));
+app.use('/api/requests', createCrudRouter('asset.requests'));
+app.use('/api/maintenance', createCrudRouter('asset.maintenance_records'));
+app.use('/api/inventory', createCrudRouter('asset.inventory_sessions'));
+app.use('/api/users', createCrudRouter('asset.users'));
+app.use('/api/roles', createCrudRouter('asset.roles'));
+app.use('/api/branches', createCrudRouter('asset.branches'));
+app.use('/api/departments', createCrudRouter('asset.departments'));
+app.use('/api/suppliers', createCrudRouter('asset.suppliers'));
+app.use('/api/asset-types', createCrudRouter('asset.asset_types'));
+app.use('/api/asset-categories', createCrudRouter('asset.asset_categories'));
+app.use('/api/workflows', createCrudRouter('asset.approval_workflows'));
 
 // Global 404 Handler
 app.use((req, res) => {

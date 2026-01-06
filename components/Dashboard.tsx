@@ -13,7 +13,7 @@ const Dashboard: React.FC = () => {
   const [loadingAi, setLoadingAi] = useState(false);
 
   // Calculate Statistics
-  const totalValue = assets.reduce((sum, asset) => sum + asset.currentValue, 0);
+  const totalValue = assets.reduce((sum, asset) => sum + Number(asset.currentValue), 0);
   const totalAssets = assets.length;
   const maintenanceCount = assets.filter(a => a.status === AssetStatus.MAINTENANCE).length;
   const requestPending = requests.filter(r => r.status === RequestStatus.PENDING).length;

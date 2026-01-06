@@ -2,45 +2,82 @@
 import pkg from 'pg';
 import dotenv from 'dotenv';
 
+
 dotenv.config();
 
 const { Pool } = pkg;
 
 // Cấu hình kết nối từ .env
-const pool = new Pool({
-  user: process.env.DB_USER || 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  database: process.env.DB_NAME || 'assetflow',
-  password: process.env.DB_PASSWORD || 'password',
-  port: parseInt(process.env.DB_PORT || '5432'),
+// const pool = new Pool({
+//   user: process.env.DB_USER || 'postgres',
+//   host: process.env.DB_HOST || 'localhost',
+//   database: process.env.DB_NAME || 'assetflow',
+//   password: process.env.DB_PASSWORD || 'password',
+//   port: parseInt(process.env.DB_PORT || '5432'),
+// });
+
+// 1. Đảm bảo biến môi trường DATABASE_URL chứa Chuỗi Kết Nối Pooler của Supabase
+// (Ví dụ: postgres://postgres.[PROJECT_REF]:[YOUR-PASSWORD]@aws-0-[REGION].pooler.supabase.com:5432/postgres)
+
+const connectionString = process.env.SUPABASE_CONNECTION_STRING;
+
+// Cấu hình kết nối
+const poolConfig = {
+    connectionString: connectionString,
+    max: 10, // Trên Supabase free tier không nên để quá cao
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 15000, // Tăng lên để tránh lỗi Timeout
+    ssl: {
+        rejectUnauthorized: false // Bắt buộc cho Supabase
+    }
+};
+
+// 2. Thêm cấu hình SSL nếu bạn sử dụng chuỗi kết nối Supabase trực tiếp
+// Supabase yêu cầu kết nối SSL. Khi dùng Pooler, thư viện 'pg' thường tự xử lý
+// nhưng nếu có lỗi kết nối SSL trên môi trường cloud, hãy thử bật cấu hình này.
+// if (connectionString && connectionString.includes('supabase.co')) {
+//     poolConfig.ssl = {
+//         rejectUnauthorized: false // Cho phép kết nối qua SSL mặc dù chứng chỉ không được xác thực chính thức (đôi khi cần thiết trên cloud)
+//     };
+// }
+// Tùy chọn: Để an toàn hơn, chỉ nên sử dụng Pooler của Supabase và thường không cần cấu hình SSL thủ công.
+
+const pool = new Pool(poolConfig);
+
+// Thêm listeners cho các vấn đề kết nối
+pool.on('error', (err, client) => {
+  console.error('Unexpected error on idle client', err);
+    console.error('Lỗi không mong muốn trên client nhàn rỗi:', err);
+});
+
+pool.on('connect', () => {
+  console.log('Database connected successfully');
+    console.log('Kết nối Supabase Database thành công');
 });
 
 // Hàm khởi tạo Database
 const initDB = async () => {
-  try {
-    const client = await pool.connect();
+    let client;
     try {
-      console.log("Checking database schema...");
-      
-      // Kiểm tra xem bảng users đã có dữ liệu chưa
-      const checkRes = await client.query(`SELECT to_regclass('public.users')`);
-      
-      // Nếu bảng chưa tồn tại, chạy script khởi tạo
-      if (!checkRes.rows[0].to_regclass) {
-        console.log("Initializing Database Schema and Mock Data...");
-        await client.query(schemaSql);
-        await client.query(seedDataSql);
-        console.log("Database initialized successfully!");
-      } else {
-        console.log("Database already initialized.");
-      }
+        client = await pool.connect();
+        console.log("✅ Đã kết nối tới Supabase. Đang kiểm tra Schema...");
+        
+        // Kiểm tra bảng users trong schema public
+        const checkRes = await client.query(`SELECT to_regclass('asset.users')`);
+        
+        if (!checkRes.rows[0].to_regclass) {
+            console.log("🚀 Đang khởi tạo Database và dữ liệu mẫu...");
+            await client.query(schemaSql);
+            await client.query(seedDataSql);
+            console.log("✨ Khởi tạo thành công!");
+        } else {
+            console.log("ℹ️ Database đã tồn tại, bỏ qua bước khởi tạo.");
+        }
+    } catch (err) {
+        console.error("❌ Lỗi khởi tạo Database:", err.stack);
     } finally {
-      client.release();
+        if (client) client.release();
     }
-  } catch (err) {
-    console.error("Error initializing database:", err);
-    console.error("Make sure PostgreSQL is running and the database exists.");
-  }
 };
 
 // SQL Tạo bảng (Khớp với Frontend Types)

@@ -20,6 +20,8 @@ import {
   Moon
 } from 'lucide-react';
 
+import { Logo } from './Logo';
+
 const Sidebar: React.FC = () => {
   const location = useLocation();
   const { logout, currentUser, isSidebarOpen, toggleSidebar, hasPermission, t, language, setLanguage, theme, toggleTheme } = useData();
@@ -136,9 +138,10 @@ const Sidebar: React.FC = () => {
 
         {/* Header / Logo */}
         <div className={`h-16 flex items-center border-b border-slate-200 dark:border-slate-800 transition-all duration-300 flex-shrink-0 ${isSidebarOpen ? 'px-6 gap-3' : 'justify-center px-0'}`}>
-          <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex-shrink-0 flex items-center justify-center font-bold text-xl text-white shadow-lg shadow-blue-900/50">
-            A
-          </div>
+          {/* <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex-shrink-0 flex items-center justify-center font-bold text-xl text-white shadow-lg shadow-blue-900/50">
+             A
+          </div> */}
+          <Logo className="h-12 w-12 mr-1" />
           <div className={`overflow-hidden transition-all duration-300 ${isSidebarOpen ? 'w-32 opacity-100' : 'w-0 opacity-0 hidden md:block'}`}>
             <h1 className="text-lg font-bold tracking-wide whitespace-nowrap bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-400 bg-clip-text text-transparent">AssetFlow</h1>
           </div>
